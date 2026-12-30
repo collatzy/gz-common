@@ -254,6 +254,15 @@ namespace gz
       /// \return 8 bit single channel image data
       public: std::vector<unsigned char> ChannelData(Channel _channel) const;
 
+      /// \brief Replace one channel of an 8-bit RGB or RGBA image in place.
+      /// \param[in] _channel Channel to replace. Alpha requires an RGBA image.
+      /// \param[in] _data One byte per pixel in row-major order, for example
+      /// the result of Data() on an 8-bit grayscale image of the same size.
+      /// \return True on success. If the image format, channel or data size
+      /// is invalid, return false and leave the image unchanged.
+      public: bool SetChannelData(Channel _channel,
+                                  const std::vector<unsigned char> &_data);
+
       /// \brief Convert a single channel image data buffer into an RGB image.
       /// During the conversion, the input image data are normalized to 8 bit
       /// values i.e. [0, 255]. Optionally, specify min and max values to use

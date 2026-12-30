@@ -1006,3 +1006,23 @@ std::vector<unsigned char> Image::ChannelData(Channel _channel) const
   }
   return data;
 }
+
+//////////////////////////////////////////////////
+bool Image::SetChannelData(Channel _channel,
+    const std::vector<unsigned char> &_data)
+{
+  const int channels = this->dataPtr->channels;
+  const int channel = static_cast<int>(_channel);
+  if (!this->Valid() || this->dataPtr->bits_per_channel != 8 ||
+      (channels != 3 && channels != 4) || channel < 0 || channel >= channels ||
+      _data.size() != static_cast<size_t>(this->Width()) * this->Height())
+  {
+    return false;
+  }
+
+  auto *bitmap = static_cast<unsigned char *>(this->dataPtr->bitmap);
+  for (size_t i = 0; i < _data.size(); ++i)
+    bitmap[i * channels + channel] = _data[i];
+
+  return true;
+}

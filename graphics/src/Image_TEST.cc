@@ -909,6 +909,55 @@ TEST_F(ImageTest, ChannelData)
 }
 
 /////////////////////////////////////////////////
+TEST_F(ImageTest, SetChannelData)
+{
+  using Channel = common::Image::Channel;
+  common::Image img;
+  const unsigned char rgb[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12};
+  img.SetFromData(rgb, 2, 2, common::Image::RGB_INT8);
+  ASSERT_TRUE(img.SetChannelData(Channel::GREEN, {0, 64, 128, 255}));
+  const std::vector<unsigned char> expected =
+      {1, 0, 3, 4, 64, 6, 7, 128, 9, 10, 255, 12};
+  EXPECT_EQ(expected, img.Data());
+
+  // Use the grayscale image as an opacity mask.
+  common::Image mask;
+  const unsigned char gray[] = {255, 0};
+  mask.SetFromData(gray, 2, 1, common::Image::L_INT8);
+  const unsigned char rgba[] = {1, 2, 3, 4, 5, 6, 7, 8};
+  img.SetFromData(rgba, 2, 1, common::Image::RGBA_INT8);
+  ASSERT_TRUE(img.SetChannelData(Channel::ALPHA, mask.Data()));
+  EXPECT_EQ(mask.Data(), img.ChannelData(Channel::ALPHA));
+  EXPECT_EQ(img.RGBData(), (std::vector<unsigned char>{1, 2, 3, 5, 6, 7}));
+}
+
+/////////////////////////////////////////////////
+TEST_F(ImageTest, SetChannelDataInvalidInput)
+{
+  using Channel = common::Image::Channel;
+  common::Image img;
+  EXPECT_FALSE(img.SetChannelData(Channel::RED, {}));
+
+  const unsigned char rgb[] = {1, 2, 3, 4, 5, 6};
+  img.SetFromData(rgb, 2, 1, common::Image::RGB_INT8);
+  const auto original = img.Data();
+  EXPECT_FALSE(img.SetChannelData(Channel::RED, {9}));
+  EXPECT_FALSE(img.SetChannelData(Channel::RED, {9, 8, 7}));
+  EXPECT_FALSE(img.SetChannelData(Channel::ALPHA, {9, 8}));
+  EXPECT_FALSE(img.SetChannelData(static_cast<Channel>(-1), {9, 8}));
+  EXPECT_EQ(original, img.Data());
+
+  img.SetFromData(rgb, 2, 1, common::Image::L_INT8);
+  EXPECT_FALSE(img.SetChannelData(Channel::RED, {9, 8}));
+
+  ASSERT_EQ(0, img.Load(kTestDataRGB16));
+  const auto pixels = img.Data();
+  const std::vector<unsigned char> data(img.Width() * img.Height(), 9);
+  EXPECT_FALSE(img.SetChannelData(Channel::RED, data));
+  EXPECT_EQ(pixels, img.Data());
+}
+
+/////////////////////////////////////////////////
 TEST_F(ImageTest, ChannelData16bit)
 {
   {
